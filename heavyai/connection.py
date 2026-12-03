@@ -636,7 +636,7 @@ class Connection(heavydb.Connection):
             should be keys of the dict, with each value being another
             dict with a 'name' key holding the new table value. This
             structure can be used later to support changing column
-            names.
+            names. A plain ``{old: new}`` dict is also accepted.
 
         Returns
         -------
@@ -681,6 +681,7 @@ class Connection(heavydb.Connection):
         --------
         >>> source_remap = {'oldtablename1': {'name': 'newtablename1'}, \
 'oldtablename2': {'name': 'newtablename2'}}
+        >>> source_remap = {'oldtablename1': 'newtablename1'}  # works too
         >>> newdash = con.duplicate_dashboard(12345, "new dash", source_remap)
         """
         source_remap = source_remap or {}
@@ -696,6 +697,14 @@ class Connection(heavydb.Connection):
         )
         d.dashboard_name = newdashname
         return self.create_dashboard(d)
+
+    @property
+    def dashboards(self):
+        """Access the dashboard object model: list/create/get Dashboard
+        handles with decoded state, validation, sharing, export/import,
+        and templating. See `heavyai.immerse.dashboard`."""
+        from .immerse.dashboard import Dashboards
+        return Dashboards(self)
 
     def render_vega(self, vega, compression_level=1):
         """Render vega data on the database backend,

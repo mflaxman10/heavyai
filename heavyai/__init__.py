@@ -28,6 +28,9 @@ from heavydb.exceptions import (  # noqa
     NotSupportedError,
 )
 
+from .pool import Pool  # noqa
+from . import immerse  # noqa
+
 
 from heavydb.dtypes import (  # noqa
     Binary,
