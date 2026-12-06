@@ -24,3 +24,4 @@ from .state import (  # noqa
 )
 from .state import StateContractError  # noqa
 from .dashboard import Dashboard, Dashboards  # noqa
+from . import chart, layout  # noqa

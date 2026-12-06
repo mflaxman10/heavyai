@@ -549,6 +549,196 @@ class Dashboards:
         """
         return Dashboard(self._conn, self._conn.get_dashboard(dashboard_id))
 
+    def quick(
+        self,
+        name,
+        charts,
+        layout=None,
+        title=None,
+        metadata=None,
+        fix=False,
+    ):
+        """Build a dashboard from chart dicts — the programmatic
+        counterpart to ``from_template``: no template needed.
+
+        Parameters
+        ----------
+        name : str
+        charts : list of dict
+            ``charts[id]`` entries — build them with the
+            ``heavyai.immerse.chart`` builders (``rastermap``,
+            ``histogram``, ``row``, ``table``, ``number``, ``text``).
+            Any dict with a ``type`` key is accepted as-is.
+        layout : list of dict, optional
+            ``dashboard.layout`` items — build with the
+            ``heavyai.immerse.layout`` presets (``grid``,
+            ``map_plus_sidebar``, ``kpi_row``, ``header_row``). Item
+            count must equal ``len(charts)``; each item's ``i`` is
+            bound to the chart id in order. Defaults to
+            ``layout.grid(n)``.
+        title : str, optional
+            Dashboard title inside Immerse (defaults to ``name``).
+        metadata : dict or str, optional
+        fix : bool, default False
+            Repair omission-type state fields before validating.
+
+        Returns
+        -------
+        dash : Dashboard
+
+        Examples
+        --------
+        >>> from heavyai.immerse import chart, layout
+        >>> dash = con.dashboards.quick('monitor', charts=[
+        ...     chart.rastermap(con, 'sensors', x='lon', y='lat',
+        ...                     color='temp'),
+        ...     chart.histogram(con, 'sensors', 'temp', bins=30),
+        ...     chart.row(con, 'sensors', 'region'),
+        ... ], layout=layout.map_plus_sidebar(3))
+        """
+        from . import layout as _layout
+
+        charts = list(charts)
+        if not charts:
+            raise ValueError("quick() needs at least one chart")
+        ids = [str(i) for i in range(1, len(charts) + 1)]
+        lay = list(layout) if layout is not None else _layout.grid(len(charts))
+        if len(lay) != len(charts):
+            raise ValueError(
+                "layout has %d items for %d charts" % (len(lay), len(charts))
+            )
+        items = []
+        for it, cid in zip(lay, ids):
+            it = dict(it)
+            it["i"] = cid
+            items.append(it)
+
+        # dataSources = every table any chart references, with the
+        # column metadata embedded in the chart dicts (a stale key
+        # here crashes every chart at load — emit only real refs)
+        colmeta = {}
+        order = []
+
+        def _harvest(v, seen=None):
+            if isinstance(v, dict):
+                if (
+                    isinstance(v.get("table"), str)
+                    and isinstance(v.get("value"), str)
+                    and "type" in v
+                    and "label" in v
+                ):
+                    key = (v["table"], v["value"])
+                    if key not in colmeta:
+                        colmeta[key] = {
+                            "table": v["table"],
+                            "type": v.get("type") or "STR",
+                            "precision": v.get("precision") or 0,
+                            "is_array": bool(v.get("is_array")),
+                            "is_dict": bool(v.get("is_dict")),
+                            "is_join": bool(v.get("is_join")),
+                            "name_is_ambiguous": bool(
+                                v.get("name_is_ambiguous")
+                            ),
+                            "label": v.get("label") or v["value"],
+                            "value": v["value"],
+                        }
+                        order.append(key)
+                for x in v.values():
+                    _harvest(x)
+            elif isinstance(v, list):
+                for x in v:
+                    _harvest(x)
+
+        sources = set()
+        for ch in charts:
+            _harvest(ch)
+            if isinstance(ch.get("dataSource"), str):
+                sources.add(ch["dataSource"])
+            for sel in ch.get("dataSelections") or []:
+                if isinstance(sel, dict) and isinstance(
+                    (sel.get("table") or {}).get("name"), str
+                ):
+                    sources.add(sel["table"]["name"])
+            for lyr in ch.get("layers") or []:
+                if isinstance(lyr, dict) and isinstance(
+                    lyr.get("dataSource"), str
+                ):
+                    sources.add(lyr["dataSource"])
+
+        data_sources = {}
+        for t in sorted(sources):
+            data_sources[t] = {
+                "alias": t,
+                "columnMetadata": [colmeta[k] for k in order if k[0] == t],
+            }
+        primary = charts[0].get("dataSource")
+        if not isinstance(primary, str):
+            primary = next(iter(data_sources), None)
+
+        tab = {
+            "tabId": "t0",
+            "index": 0,
+            "defaultTabIndex": 0,
+            "annotations": {},
+            "chartAddons": {},
+            "charts": dict(zip(ids, charts)),
+            "cohorts": {},
+            "crossLinks": [],
+            "dashboard": {
+                "chartContainers": [{"id": cid} for cid in ids],
+                "configPanelWidth": 280,
+                "copyState": {"request": False, "error": False},
+                "currentDataSource": primary,
+                "dataSources": data_sources,
+                "filtersId": [],
+                "initialization": {
+                    "done": False,
+                    "pending": False,
+                    "error": False,
+                    "counter": 0,
+                },
+                "layout": items,
+                "loadState": {
+                    "request": False,
+                    "complete": False,
+                    "error": False,
+                },
+                "parameterContainers": [],
+                "privileges": {
+                    "deleteDashboard": True,
+                    "viewDashboard": True,
+                    "editDashboard": True,
+                },
+                "saveState": {
+                    "request": False,
+                    "error": False,
+                    "isSaved": False,
+                    "warnUnsaved": False,
+                },
+                "streaming": {
+                    "interval": 0,
+                    "request": False,
+                    "last_request": 0,
+                },
+                "table": primary,
+                "title": title or name,
+                "titleFormatted": "",
+                "userConfigurableUI": {},
+            },
+            "filters": [],
+            "filterZones": {},
+            "joinDataSources": [],
+            "omnifilters": [],
+            "parameters": {},
+            "sharedSettings": {"mappings": []},
+        }
+        doc = {
+            "tabs": {"t0": tab},
+            "sharedSettings": {"mappings": []},
+            "chartAddons": {},
+        }
+        return self.create(name, state=doc, metadata=metadata, fix=fix)
+
     def create(
         self, name, state=None, metadata=None, image_hash="", fix=False
     ):
