@@ -706,6 +706,14 @@ class Connection(heavydb.Connection):
         from .immerse.dashboard import Dashboards
         return Dashboards(self)
 
+    @property
+    def ml(self):
+        """Access the server-side ML facade: clustering, regression
+        fit/predict/evaluate over table functions, model registry
+        management. See `heavyai.ml`."""
+        from .ml import ML
+        return ML(self)
+
     def render_vega(self, vega, compression_level=1):
         """Render vega data on the database backend,
         returning the image as a PNG.
