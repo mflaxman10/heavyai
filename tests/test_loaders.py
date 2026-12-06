@@ -704,3 +704,16 @@ class TestLoaders:
             _pandas_loaders.build_row_desc([(1, 'a'), (2, 'b')])
 
         assert m.match('is not supported for type ')
+
+    def test_build_row_desc_string_dtype(self):
+        # pandas 3 native StringDtype must infer STR, not raise 'Unhandled type str'
+        data = pd.DataFrame(
+            {'str_col': pd.Series(['a', 'b'], dtype='string'),
+             'int_col': pd.Series([1, 2], dtype=np.int32)}
+        )
+        result = _pandas_loaders.build_row_desc(data)
+        expected = [
+            TColumnType(col_name='str_col', col_type=TTypeInfo(type=6, encoding=4)),
+            TColumnType(col_name='int_col', col_type=TTypeInfo(type=1)),
+        ]
+        assert result == expected
