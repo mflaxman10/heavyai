@@ -1,0 +1,10 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"name":"downtown","zone_class":"urban"},"geometry":{"type":"Polygon","coordinates":[[[0.02,0.02],[0.18,0.02],[0.18,0.18],[0.02,0.18],[0.02,0.02]]]}},
+{"type":"Feature","properties":{"name":"riverside","zone_class":"green"},"geometry":{"type":"Polygon","coordinates":[[[0.30,-0.10],[0.55,-0.10],[0.55,0.12],[0.30,0.12],[0.30,-0.10]]]}},
+{"type":"Feature","properties":{"name":"north_business","zone_class":"urban"},"geometry":{"type":"Polygon","coordinates":[[[0.35,0.35],[0.60,0.35],[0.60,0.55],[0.35,0.55],[0.35,0.35]]]}},
+{"type":"Feature","properties":{"name":"west_residential","zone_class":"residential"},"geometry":{"type":"Polygon","coordinates":[[[-0.15,0.30],[0.05,0.30],[0.05,0.50],[-0.15,0.50],[-0.15,0.30]]]}},
+{"type":"Feature","properties":{"name":"farmland","zone_class":"agriculture"},"geometry":{"type":"Polygon","coordinates":[[[-0.55,-0.20],[-0.30,-0.20],[-0.30,0.05],[-0.55,0.05],[-0.55,-0.20]]]}},
+{"type":"Feature","properties":{"name":"harbor","zone_class":"industrial"},"geometry":{"type":"Polygon","coordinates":[[[0.60,-0.45],[0.85,-0.45],[0.85,-0.25],[0.60,-0.25],[0.60,-0.45]]]}},
+{"type":"Feature","properties":{"name":"hills","zone_class":"green"},"geometry":{"type":"Polygon","coordinates":[[[-0.60,0.55],[-0.35,0.55],[-0.35,0.75],[-0.60,0.75],[-0.60,0.55]]]}},
+{"type":"Feature","properties":{"name":"south_quarter","zone_class":"residential"},"geometry":{"type":"Polygon","coordinates":[[[0.10,-0.40],[0.35,-0.40],[0.35,-0.18],[0.10,-0.18],[0.10,-0.40]]]}}
+]}
