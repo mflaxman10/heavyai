@@ -193,6 +193,35 @@ class ML:
         """Remove a model from the server-side registry."""
         self._conn.execute("DROP MODEL {}".format(_qident(name)))
 
+    def save(self, name, file_path):
+        """Serialize model ``name`` to ``file_path`` on the server.
+
+        The path is validated against the server's export whitelist
+        (``--allowed-export-paths``, which includes the server data
+        directory's ``export/`` folder by default). The blob format is
+        self-describing (magic + model type + metadata + payload) and is
+        intended for same-build restore — backend archives may not be
+        stable across oneDAL releases.
+        """
+        return self._df(
+            "SELECT * FROM TABLE(ml_model_save({}, {}))".format(
+                _qstr(name), _qstr(file_path)
+            )
+        )
+
+    def load_model(self, name, file_path):
+        """Load a model file written by :meth:`save` into the registry.
+
+        The path is validated against the server's import whitelist
+        (``--allowed-import-paths``, which includes the server data
+        directory's ``import/`` folder by default).
+        """
+        return self._df(
+            "SELECT * FROM TABLE(ml_model_load({}, {}))".format(
+                _qstr(name), _qstr(file_path)
+            )
+        )
+
     # -- clustering ---------------------------------------------------------
 
     def kmeans(
