@@ -18,7 +18,11 @@ from ._utils import _parse_tdf_gpu
 from ._loaders import _build_input_rows
 from ._transforms import _change_dashboard_sources
 from .ipc import load_buffer, shmdt
-from ._pandas_loaders import build_row_desc, _serialize_arrow_payload, GEO_TYPE_NAMES
+from ._pandas_loaders import (
+    build_row_desc,
+    _serialize_arrow_payload,
+    GEO_TYPE_NAMES,
+)
 from . import _pandas_loaders
 from ._mutators import set_tdf, get_tdf
 from types import MethodType
@@ -277,10 +281,14 @@ class Connection(heavydb.Connection):
         """
         metadata = self.get_column_details(table_name)
         for col in metadata:
-            if col.type in GEO_TYPE_NAMES and self.get_version() < Version('7.0'):
+            if col.type in GEO_TYPE_NAMES and self.get_version() < Version(
+                '7.0'
+            ):
                 # prevent the server from crashing
-                msg = (f'Cannot use `load_table_arrow` with column of type "{col.type}". '
-                        'Use `load_table_columnar` or `load_table_rowwise` instead.')
+                msg = (
+                    f'Cannot use `load_table_arrow` with column of type "{col.type}". '
+                    'Use `load_table_columnar` or `load_table_rowwise` instead.'
+                )
                 raise ValueError(msg)
         payload = _serialize_arrow_payload(
             data, metadata, preserve_index=preserve_index
@@ -574,7 +582,9 @@ class Connection(heavydb.Connection):
                                                        next_refresh_time=''),
                                                        sharded_column_name='')
         """
-        return self._client.get_table_details_for_database(self._session, table_name, db_name)
+        return self._client.get_table_details_for_database(
+            self._session, table_name, db_name
+        )
 
     def get_dashboard(self, dashboard_id):
         """Return the dashboard object of a specific dashboard
@@ -704,6 +714,7 @@ class Connection(heavydb.Connection):
         handles with decoded state, validation, sharing, export/import,
         and templating. See `heavyai.immerse.dashboard`."""
         from .immerse.dashboard import Dashboards
+
         return Dashboards(self)
 
     @property
@@ -712,7 +723,19 @@ class Connection(heavydb.Connection):
         fit/predict/evaluate over table functions, model registry
         management. See `heavyai.ml`."""
         from .ml import ML
+
         return ML(self)
+
+    def table_function(self, name, *args, dry_run=False):
+        """Compose and run ``SELECT * FROM TABLE(name(...))`` — the
+        generic entry point for any server-side table function (geo,
+        raster, torch, ML). Wrap arguments in ``heavyai.cursor()`` /
+        ``heavyai.sql()`` / ``heavyai.lit()`` as needed; returns a
+        pandas DataFrame, or the composed SQL with ``dry_run=True``.
+        See `heavyai.tablefunc`."""
+        from .tablefunc import table_function
+
+        return table_function(self, name, *args, dry_run=dry_run)
 
     def render_vega(self, vega, compression_level=1):
         """Render vega data on the database backend,

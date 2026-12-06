@@ -30,6 +30,7 @@ from heavydb.exceptions import (  # noqa
 
 from .pool import Pool  # noqa
 from . import immerse  # noqa
+from .tablefunc import cursor, sql, lit  # noqa
 
 
 from heavydb.dtypes import (  # noqa

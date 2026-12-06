@@ -113,36 +113,11 @@ class ML:
     # -- plumbing ----------------------------------------------------------
 
     def _df(self, sql):
-        """Run ``sql`` and return a pandas DataFrame.
+        """Run ``sql`` and return a pandas DataFrame — Arrow first,
+        thrift row cursor as fallback. See ``tablefunc.run_sql_df``."""
+        from .tablefunc import run_sql_df
 
-        Prefers the Arrow path (``select_ipc``) and falls back to the
-        thrift row cursor so this works on any server/client pair. Query
-        errors (bad SQL, server-side exceptions) propagate immediately —
-        the fallback only fires when the Arrow transport itself fails.
-        """
-        try:
-            return self._conn.select_ipc(sql)
-        except Exception as e:
-            from heavydb import exceptions
-
-            if isinstance(
-                e,
-                (
-                    exceptions.DatabaseError,
-                    exceptions.ProgrammingError,
-                    exceptions.InternalError,
-                    exceptions.IntegrityError,
-                    exceptions.DataError,
-                ),
-            ):
-                raise
-            cur = self._conn.execute(sql)
-            cols = [
-                d.name if hasattr(d, "name") else d[0] for d in cur.description
-            ]
-            import pandas as pd
-
-            return pd.DataFrame(cur.fetchall(), columns=cols)
+        return run_sql_df(self._conn, sql)
 
     def _cursor_cols(self, cols):
         return ", ".join(_qident(c) for c in cols)
