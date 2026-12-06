@@ -69,6 +69,8 @@ def get_mapd_type_from_known(dtype):
             return 'DOUBLE'
     elif is_datetime64_any_dtype(dtype):
         return 'TIMESTAMP'
+    elif isinstance(dtype, pd.StringDtype):
+        return 'STR'
     elif isinstance(dtype, pd.CategoricalDtype):
         return 'STR'
     else:
